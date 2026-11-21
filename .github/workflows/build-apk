@@ -1,0 +1,56 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fix folder layout if the repo was uploaded inside a subfolder
+        run: |
+          if [ ! -f settings.gradle ] && [ -d palit-mukha ]; then
+            shopt -s dotglob; mv palit-mukha/* .; fi
+
+      - name: Put the face-swap app inside the APK (works offline)
+        run: |
+          rm -rf app/src/main/assets/www
+          mkdir -p app/src/main/assets/www
+          cp -r docs/. app/src/main/assets/www/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk palit-mukha.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: palit-mukha-apk
+          path: palit-mukha.apk
+
+      - name: Publish to the "apk-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-latest --yes --cleanup-tag || true
+          gh release create apk-latest palit-mukha.apk \
+            --target "$GITHUB_SHA" \
+            --title "Palit-Mukha APK (latest build)" \
+            --notes "Built from commit ${GITHUB_SHA::7}, build #${GITHUB_RUN_NUMBER}."
