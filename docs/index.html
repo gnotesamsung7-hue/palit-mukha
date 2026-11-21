@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Palit-Mukha · AI Video Face Swap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0d10; --panel:#14161b; --panel2:#1a1d23; --line:#262a33; --line2:#323743;
+  --text:#ecebe6; --muted:#8c909a; --dim:#5d626d;
+  --accent:#ff6a3d; --accent2:#ffc857; --ok:#5ee08f; --bad:#ff5a6a;
+  --r:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Instrument Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;min-height:560px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#121419,#0e0f13)}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:conic-gradient(from 200deg,var(--accent),var(--accent2),var(--accent));box-shadow:0 0 24px #ff6a3d40}
+.logo svg{width:22px;height:22px}
+.brand h1{margin:0;font:800 20px/1 "Bricolage Grotesque",sans-serif;letter-spacing:-.02em}
+.brand small{display:block;color:var(--muted);font:500 12px/1.2 "Instrument Sans";margin-top:3px;letter-spacing:.02em}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font:500 12px "JetBrains Mono",monospace;color:var(--muted);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 8px var(--accent2);animation:pulse 1.2s infinite}
+.pill.ok i{background:var(--ok);box-shadow:0 0 8px var(--ok);animation:none}
+.pill.bad i{background:var(--bad);box-shadow:0 0 8px var(--bad);animation:none}
+@keyframes pulse{50%{opacity:.3}}
+main{display:grid;grid-template-columns:360px 1fr;min-height:0}
+aside{border-right:1px solid var(--line);overflow-y:auto;padding:16px 16px 28px;background:var(--panel)}
+aside::-webkit-scrollbar{width:8px}aside::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
+.step{padding:14px 14px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel2);margin-bottom:12px}
+.step h2{display:flex;align-items:center;gap:10px;margin:0 0 4px;font:700 15px/1.2 "Bricolage Grotesque",sans-serif;letter-spacing:-.01em}
+.step h2 b{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:#ff6a3d22;color:var(--accent);font:600 12px "JetBrains Mono",monospace}
+.step.done h2 b{background:#5ee08f22;color:var(--ok)}
+.hint{margin:0 0 10px;color:var(--muted);font-size:12.5px}
+.drop{position:relative;display:grid;place-items:center;min-height:120px;border:1.5px dashed var(--line2);border-radius:12px;cursor:pointer;overflow:hidden;transition:border-color .15s,background .15s;background:#0f1115}
+.drop:hover,.drop.over{border-color:var(--accent);background:#ff6a3d0d}
+.drop canvas{display:none;max-width:100%;max-height:220px}
+.drop.has canvas{display:block}
+.drop.has .dropText{display:none}
+.dropText{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:13px;text-align:center;padding:12px}
+.dropText svg{width:26px;height:26px;opacity:.7}
+.bank{display:none;flex-wrap:wrap;gap:6px;margin-top:10px}
+.bank.on{display:flex}
+.bank button{width:44px;height:52px;padding:0;border-radius:8px;border:1.5px solid var(--line2);background:#0f1115;cursor:pointer;overflow:hidden;display:grid;place-items:center}
+.bank button canvas{width:100%;height:100%;object-fit:cover}
+.bank button.on{border-color:var(--accent);box-shadow:0 0 0 2px #ff6a3d40}
+.bank button.auto{font:600 11px "JetBrains Mono",monospace;color:var(--muted)}
+.bank button.auto.on{color:var(--accent)}
+.status{margin-top:8px;font:500 12px "JetBrains Mono",monospace;color:var(--muted);min-height:16px}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+.ctl{margin:12px 0 0}
+.ctl .row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px}
+.ctl label{font-weight:500;font-size:13px}
+.ctl output{font:500 12px "JetBrains Mono",monospace;color:var(--accent2)}
+.ctl .sub{color:var(--dim);font-size:11.5px;margin-top:3px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--accent) var(--p,50%),var(--line2) var(--p,50%));outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--accent);cursor:pointer}
+.toggle{display:flex;align-items:flex-start;gap:10px;margin-top:12px;cursor:pointer;user-select:none}
+.toggle input{display:none}
+.toggle .sw{flex:none;width:34px;height:20px;border-radius:20px;background:var(--line2);position:relative;transition:background .15s;margin-top:1px}
+.toggle .sw::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.toggle input:checked+.sw{background:var(--accent)}
+.toggle input:checked+.sw::after{transform:translateX(14px)}
+.toggle span.t{font-size:13px;font-weight:500}
+.toggle span.t em{display:block;font-style:normal;color:var(--dim);font-size:11.5px;font-weight:400}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px;border-radius:10px;background:#0f1115;border:1px solid var(--line);cursor:pointer;font-size:12.5px;color:#cfcdc6}
+.check input{margin-top:2px;accent-color:var(--accent)}
+select{width:100%;padding:8px 10px;border-radius:9px;background:#0f1115;border:1px solid var(--line2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border-radius:11px;border:1px solid var(--line2);background:#1f232b;cursor:pointer;font-weight:600;transition:transform .08s,background .15s,opacity .15s}
+.btn:hover{background:#262b34}.btn:active{transform:translateY(1px)}
+.btn.primary{width:100%;margin-top:14px;background:linear-gradient(135deg,var(--accent),#ff8b4d);border-color:transparent;color:#1a0c06;box-shadow:0 6px 24px #ff6a3d33}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn.ghost{background:transparent}
+.progress{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:12px;display:none}
+.progress.on{display:block}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .2s}
+.result{display:none;margin-top:12px}
+.result.on{display:block}
+.result video{width:100%;border-radius:10px;background:#000;max-height:200px}
+.result .btns{display:flex;gap:8px;margin-top:8px}.result .btns .btn{flex:1}
+.stage{display:grid;grid-template-rows:1fr auto;min-height:0;min-width:0}
+.viewport{position:relative;display:grid;place-items:center;min-height:0;padding:20px;overflow:hidden;background:
+  radial-gradient(circle at 50% 40%,#1a1d24 0,#0c0d10 70%)}
+#stage{max-width:100%;max-height:100%;border-radius:10px;box-shadow:0 20px 60px #0009,0 0 0 1px #ffffff10;display:none;touch-action:none}
+#stage.on{display:block}
+#stage.split{cursor:ew-resize}
+.empty{text-align:center;color:var(--muted);max-width:420px}
+.empty .big{font:800 34px/1.05 "Bricolage Grotesque",sans-serif;letter-spacing:-.03em;color:var(--text);margin:14px 0 10px}
+.empty .big span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.empty .faces{display:flex;justify-content:center;gap:14px;align-items:center}
+.empty .faces div{width:64px;height:78px;border-radius:40px 40px 34px 34px;border:2px dashed var(--line2)}
+.empty .faces div.b{border-color:var(--accent);border-style:solid;background:#ff6a3d14}
+.hud{position:absolute;top:30px;left:30px;display:flex;gap:6px;pointer-events:none}
+.hud span{padding:4px 9px;border-radius:7px;background:#000a;backdrop-filter:blur(6px);font:500 11px "JetBrains Mono",monospace;color:#d6d4ce;border:1px solid #ffffff14}
+.hud span.warn{color:var(--accent2)}
+.overlay{position:absolute;inset:0;display:none;place-items:center;background:#0c0d10cc;backdrop-filter:blur(4px);z-index:3}
+.overlay.on{display:grid}
+.overlay .card{text-align:center;padding:22px 28px;border-radius:16px;background:var(--panel2);border:1px solid var(--line2);min-width:300px}
+.overlay .card .t{font:700 18px "Bricolage Grotesque";margin-bottom:6px}
+.overlay .card .s{font:500 12px "JetBrains Mono",monospace;color:var(--muted);margin-bottom:12px}
+.transport{display:flex;align-items:center;gap:14px;padding:12px 20px;border-top:1px solid var(--line);background:var(--panel)}
+.play{width:40px;height:40px;border-radius:50%;padding:0;flex:none}
+.play svg{width:16px;height:16px}
+.time{font:500 12px "JetBrains Mono",monospace;color:var(--muted);white-space:nowrap;min-width:92px}
+.scrub{flex:1}
+.seg{display:flex;padding:3px;border-radius:10px;background:#0f1115;border:1px solid var(--line);flex:none}
+.seg button{border:0;background:transparent;padding:6px 11px;border-radius:7px;cursor:pointer;color:var(--muted);font-weight:600;font-size:12.5px}
+.seg button.on{background:var(--line2);color:var(--text)}
+.foot{color:var(--dim);font-size:11.5px;margin:14px 4px 0;line-height:1.5}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);padding:10px 16px;border-radius:10px;background:#22262e;border:1px solid var(--line2);opacity:0;transition:.2s;pointer-events:none;z-index:9;font-weight:500}
+.toast.on{opacity:1;transform:translateX(-50%)}
+#vid{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none}
+@media (max-width:860px){
+  .app{height:auto}
+  main{grid-template-columns:1fr}
+  aside{border-right:0;border-top:1px solid var(--line);order:2}
+  .stage{order:1;min-height:58vh}
+  .transport{flex-wrap:wrap}
+  .scrub{order:5;flex-basis:100%}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <div class="logo"><svg viewBox="0 0 24 24" fill="none" stroke="#1a0c06" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a7 8.5 0 0 0 0 17"/><path d="M12 3a7 8.5 0 0 1 0 17" stroke-dasharray="2.5 2.5"/><circle cx="9" cy="10" r=".8" fill="#1a0c06"/><circle cx="15" cy="10" r=".8" fill="#1a0c06"/><path d="M9.5 14.5c1.5 1.2 3.5 1.2 5 0"/></svg></div>
+    <div><h1>Palit-Mukha</h1><small>AI video face swap · runs in your browser</small></div>
+  </div>
+  <div class="pill" id="engine"><i></i><span>Loading face tracker…</span></div>
+</header>
+<main>
+<aside>
+  <section class="step" id="stepSrc">
+    <h2><b>1</b>New face</h2>
+    <p class="hint">A photo, a few photos, or a short video of the face. A video where the head turns a little gives the best match.</p>
+    <label class="drop" id="srcDrop">
+      <input type="file" accept="image/*,video/*" id="srcFile" multiple hidden>
+      <canvas id="srcThumb"></canvas>
+      <span class="dropText"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="9" r="4.5"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Choose or drop a photo or video</span>
+    </label>
+    <div class="bank" id="bank"></div>
+    <div class="status" id="srcStatus"></div>
+  </section>
+
+  <section class="step" id="stepVid">
+    <h2><b>2</b>Video</h2>
+    <p class="hint">The clip whose face gets replaced. MP4 or WebM.</p>
+    <label class="drop" id="vidDrop" style="min-height:84px">
+      <input type="file" accept="video/*" id="vidFile" hidden>
+      <span class="dropText"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Choose or drop a video</span>
+    </label>
+    <div class="status" id="vidStatus"></div>
+  </section>
+
+  <section class="step" id="stepTune">
+    <h2><b>3</b>Fine-tune</h2>
+    <p class="hint">Changes show live on the preview.</p>
+    <div id="sliders"></div>
+    <label class="toggle"><input type="checkbox" id="keepMouth" checked><span class="sw"></span><span class="t">Keep original mouth<em>Real teeth, tongue and speech when the mouth opens</em></span></label>
+    <label class="toggle"><input type="checkbox" id="keepEyes"><span class="sw"></span><span class="t">Keep original eyes<em>Real blinks and gaze; less of the new identity</em></span></label>
+    <label class="toggle"><input type="checkbox" id="allFaces"><span class="sw"></span><span class="t">Swap every face<em>Off: only the largest face in each frame</em></span></label>
+    <label class="toggle"><input type="checkbox" id="showMesh"><span class="sw"></span><span class="t">Show tracking mesh<em>Preview only, never exported</em></span></label>
+  </section>
+
+  <section class="step" id="stepExport">
+    <h2><b>4</b>Export</h2>
+    <p class="hint">Renders every frame, keeps the original audio, saves an MP4.</p>
+    <div class="ctl" style="margin-top:4px">
+      <div class="row"><label for="speed">Render mode</label></div>
+      <select id="speed">
+        <option value="exact" selected>Exact: every frame (recommended)</option>
+        <option value="1">Quick: real-time, may drop frames on slower PCs</option>
+      </select>
+    </div>
+    <label class="toggle"><input type="checkbox" id="labelOn" checked><span class="sw"></span><span class="t">"AI-generated" label<em>Small corner tag so viewers know it's edited</em></span></label>
+    <label class="check"><input type="checkbox" id="consent"><span>I have permission from the people whose faces are in the photo and the video.</span></label>
+    <button class="btn primary" id="exportBtn" disabled>Export MP4</button>
+    <div class="progress" id="prog"><div></div></div>
+    <div class="status" id="expStatus"></div>
+    <div class="result" id="result">
+      <video id="resVid" controls playsinline></video>
+      <div class="btns"><button class="btn" id="saveBtn">Save video</button><button class="btn" id="shareBtn" style="display:none">Share</button><button class="btn ghost" id="againBtn">Export again</button></div>
+    </div>
+  </section>
+  <p class="foot">Everything happens on this device: your photo and video are never uploaded. Best results: similar head angle and lighting in photo and video, one face filling a good part of the frame.</p>
+</aside>
+
+<section class="stage">
+  <div class="viewport" id="viewport">
+    <canvas id="stage"></canvas>
+    <div class="empty" id="empty">
+      <div class="faces"><div></div><svg width="34" height="20" viewBox="0 0 34 20" fill="none" stroke="#ff6a3d" stroke-width="2" stroke-linecap="round"><path d="M2 6h28l-5-4M32 14H4l5 4"/></svg><div class="b"></div></div>
+      <div class="big">Put a new face<br>on <span>any video</span></div>
+      <div>Add the new face (a photo or a video) and the clip to change. Expressions, head motion and lighting come from the clip; the identity comes from the new face.</div>
+    </div>
+    <div class="hud" id="hud"></div>
+    <div class="overlay" id="overlay"><div class="card"><div class="t" id="ovT">Rendering…</div><div class="s" id="ovS">0%</div><button class="btn" id="cancelBtn">Cancel</button></div></div>
+  </div>
+  <div class="transport">
+    <button class="btn play" id="playBtn" disabled aria-label="Play"><svg id="playIco" viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.8v12.4L13.5 8z"/></svg></button>
+    <div class="time" id="time">0:00 / 0:00</div>
+    <input type="range" class="scrub" id="scrub" min="0" max="1000" value="0" disabled>
+    <div class="seg" id="seg"><button data-v="0" class="on">Swapped</button><button data-v="1">Split</button><button data-v="2">Original</button></div>
+  </div>
+</section>
+</main>
+</div>
+<video id="vid" playsinline preload="auto"></video>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { FaceLandmarker } from './vendor/vision_bundle.mjs';
+import { Muxer, ArrayBufferTarget } from './vendor/mp4-muxer.mjs';
+
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------------- landmark groups (MediaPipe 478-point mesh) ---------------- */
+const MOUTH_IN = [78,191,80,81,82,13,312,311,310,415,308,324,318,402,317,14,87,178,88,95];
+const EYE_L = [33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7];
+const EYE_R = [263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249];
+const NPTS = 478, NMESH = 468;
+
+/* ---------------- settings ---------------- */
+const S = { strength:100, feather:35, color:92, detail:50, smooth:45, keepMouth:true, keepEyes:false, allFaces:false, showMesh:false, label:true };
+const SLIDERS = [
+  ['strength','Swap strength','How much of the new face shows', v=>v+'%'],
+  ['feather','Edge blend','Softness where the new face meets the old', v=>v+'%'],
+  ['color','Skin & light match','Re-light the new face to match each frame', v=>v+'%'],
+  ['detail','Shadow detail','Higher keeps small shadows (nose, cheeks)', v=>v+'%'],
+  ['smooth','Motion smoothing','Steadies jitter; lower for fast motion', v=>v+'%'],
+];
+const sl = $('#sliders');
+for (const [k, label, sub, fmt] of SLIDERS) {
+  const d = document.createElement('div'); d.className = 'ctl';
+  d.innerHTML = `<div class="row"><label for="s_${k}">${label}</label><output id="o_${k}"></output></div><input type="range" id="s_${k}" min="0" max="100" value="${S[k]}"><div class="sub">${sub}</div>`;
+  sl.appendChild(d);
+  const inp = d.querySelector('input'), out = d.querySelector('output');
+  const upd = () => { S[k] = +inp.value; out.textContent = fmt(S[k]); inp.style.setProperty('--p', S[k] + '%'); };
+  upd(); inp.addEventListener('input', () => { upd(); redraw(); });
+}
+for (const k of ['keepMouth','keepEyes','allFaces','showMesh']) {
+  const el = $('#' + k); el.checked = S[k];
+  el.addEventListener('change', () => { S[k] = el.checked; if (k === 'allFaces') resetTracks(); redraw(); });
+}
+$('#labelOn').addEventListener('change', e => { S.label = e.target.checked; redraw(); });
+
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 2600); }
+function setEngine(text, kind) { const e = $('#engine'); e.className = 'pill ' + (kind || ''); e.querySelector('span').textContent = text; }
+function setStatus(id, text, kind) { const e = $(id); e.textContent = text; e.className = 'status ' + (kind || ''); }
+
+/* ---------------- WebGL2 renderer ---------------- */
+const canvas = $('#stage');
+const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false, premultipliedAlpha: false, alpha: false });
+if (!gl) setEngine('WebGL2 not available in this browser', 'bad');
+const floatRT = gl && !!gl.getExtension('EXT_color_buffer_float');
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+
+const VS_QUAD = `#version 300 es
+layout(location=0) in vec2 aPos; out vec2 vUv;
+void main(){ vUv=aPos*0.5+0.5; gl_Position=vec4(aPos,0.0,1.0); }`;
+const VS_MESH = `#version 300 es
+layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv; layout(location=2) in float aCls;
+uniform float uKeepMouth, uKeepEyes;
+out vec2 vUv; flat out vec2 vM;
+void main(){
+  vUv=aUv;
+  float b = aCls>1.5 ? 1.0-uKeepMouth : (aCls>0.5 ? 1.0-uKeepEyes : 1.0);
+  vM = vec2(b, aCls<0.5 ? 1.0 : 0.0);
+  gl_Position = vec4(aPos.x*2.0-1.0, 1.0-aPos.y*2.0, clamp(aPos.z*1.5,-0.99,0.99), 1.0);
+}`;
+const FS_MESH = `#version 300 es
+precision highp float; in vec2 vUv; flat in vec2 vM; uniform sampler2D uSrc;
+layout(location=0) out vec4 oFace; layout(location=1) out vec4 oMask;
+void main(){ oFace=vec4(texture(uSrc,vUv).rgb,1.0); oMask=vec4(vM.x,vM.y,0.0,1.0); }`;
+const FS_LINE = `#version 300 es
+precision highp float; uniform vec4 uCol; out vec4 o; void main(){ o=uCol; }`;
+const FS_PROD = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uVideo,uFace,uMask;
+layout(location=0) out vec4 oA; layout(location=1) out vec4 oB;
+void main(){ float m=texture(uMask,vUv).g; oA=vec4(texture(uVideo,vUv).rgb*m,m); oB=vec4(texture(uFace,vUv).rgb*m,m); }`;
+const FS_BLUR2 = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uA,uB; uniform vec2 uStep;
+layout(location=0) out vec4 oA; layout(location=1) out vec4 oB;
+void main(){ vec4 a=vec4(0.0), b=vec4(0.0); float ws=0.0;
+  for(int i=-6;i<=6;i++){ float w=exp(-float(i*i)/18.0); vec2 o=uStep*float(i); a+=texture(uA,vUv+o)*w; b+=texture(uB,vUv+o)*w; ws+=w; }
+  oA=a/ws; oB=b/ws; }`;
+const FS_BLUR1 = `#version 300 es
+precision highp float; in vec2 vUv; uniform sampler2D uT; uniform vec2 uStep; out vec4 o;
+void main(){ float s=0.0, ws=0.0;
+  for(int i=-6;i<=6;i++){ float w=exp(-float(i*i)/18.0); s+=texture(uT,vUv+uStep*float(i)).r*w; ws+=w; }
+  o=vec4(s/ws,0.0,0.0,1.0); }`;
+const FS_COMP = `#version 300 es
+precision highp float; in vec2 vUv;
+uniform sampler2D uVideo,uFace,uA,uB,uMaskB,uLabel;
+uniform float uStrength,uColor,uCompare,uSplit,uHasLabel,uSwap; uniform vec4 uLabelRect; uniform vec2 uRes;
+out vec4 o;
+void main(){
+  vec3 T=texture(uVideo,vUv).rgb;
+  vec3 c=T;
+  if(uSwap>0.5){
+    vec3 F=texture(uFace,vUv).rgb;
+    vec3 A=texture(uA,vUv).rgb, B=texture(uB,vUv).rgb;
+    vec3 r=clamp((A+0.003)/(B+0.003),0.2,5.0);
+    vec3 Fc=clamp(mix(F,F*r,uColor),0.0,1.0);
+    float m=smoothstep(0.5,1.0,texture(uMaskB,vUv).r)*uStrength;
+    c=mix(T,Fc,m);
+  }
+  if(uCompare>1.5) c=T;
+  else if(uCompare>0.5){ if(vUv.x<uSplit) c=T; if(abs(vUv.x-uSplit)*uRes.x<1.5) c=vec3(1.0); }
+  if(uHasLabel>0.5 && vUv.x>uLabelRect.x && vUv.x<uLabelRect.z && vUv.y>uLabelRect.y && vUv.y<uLabelRect.w){
+    vec4 L=texture(uLabel,(vUv-uLabelRect.xy)/(uLabelRect.zw-uLabelRect.xy)); c=mix(c,L.rgb,L.a);
+  }
+  o=vec4(c,1.0);
+}`;
+
+function compile(vs, fs) {
+  const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, vs)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  const cache = {}; p.u = n => (n in cache) ? cache[n] : (cache[n] = gl.getUniformLocation(p, n));
+  return p;
+}
+const P = {
+  mesh: compile(VS_MESH, FS_MESH), line: compile(VS_MESH, FS_LINE), prod: compile(VS_QUAD, FS_PROD),
+  blur2: compile(VS_QUAD, FS_BLUR2), blur1: compile(VS_QUAD, FS_BLUR1), comp: compile(VS_QUAD, FS_COMP),
+};
+
+const quadVAO = gl.createVertexArray(); gl.bindVertexArray(quadVAO);
+const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb);
+gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+const meshVAO = gl.createVertexArray(); gl.bindVertexArray(meshVAO);
+const posBuf = gl.createBuffer(), uvBuf = gl.createBuffer(), clsBuf = gl.createBuffer(), lineBuf = gl.createBuffer();
+gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ARRAY_BUFFER, clsBuf); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lineBuf);
+gl.bindVertexArray(null);
+
+function mkTex(w, h, hdr) {
+  const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  if (hdr && floatRT) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null);
+  else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  return t;
+}
+function mkFbo(texs, w, h, depth) {
+  const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+  texs.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0));
+  if (depth) { const rb = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb); f.rb = rb; }
+  gl.drawBuffers(texs.map((_, i) => gl.COLOR_ATTACHMENT0 + i));
+  f.texs = texs; f.w = w; f.h = h;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); return f;
+}
+function freeFbo(f) { if (!f) return; f.texs.forEach(t => gl.deleteTexture(t)); if (f.rb) gl.deleteRenderbuffer(f.rb); gl.deleteFramebuffer(f); }
+function plainTex() { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0])); return t; }
+const texVideo = plainTex(), texSrc = plainTex(), texLabel = plainTex();
+let videoTexSized = false;
+let W = 0, H = 0, R = {};
+let labelRect = [0,0,0,0];
+
+function allocTargets() {
+  for (const k in R) freeFbo(R[k]);
+  const lw = Math.max(32, Math.ceil(W / 4)), lh = Math.max(32, Math.ceil(H / 4));
+  const hw = Math.max(32, Math.ceil(W / 2)), hh = Math.max(32, Math.ceil(H / 2));
+  R = {
+    face: mkFbo([mkTex(W, H), mkTex(W, H)], W, H, true),
+    low1: mkFbo([mkTex(lw, lh, true), mkTex(lw, lh, true)], lw, lh),
+    low2: mkFbo([mkTex(lw, lh, true), mkTex(lw, lh, true)], lw, lh),
+    mh1: mkFbo([mkTex(hw, hh)], hw, hh),
+    mh2: mkFbo([mkTex(hw, hh)], hw, hh),
+  };
+  buildLabel();
+}
+function buildLabel() {
+  const h = Math.max(16, Math.round(Math.min(W, H) * 0.034));
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  const font = `600 ${Math.round(h * 0.52)}px "Instrument Sans", system-ui, sans-serif`;
+  x.font = font; const text = 'AI-GENERATED · FACE SWAPPED';
+  const tw = Math.ceil(x.measureText(text).width);
+  c.width = tw + Math.round(h * 0.9); c.height = h;
+  x.font = font; x.fillStyle = 'rgba(10,10,12,0.62)';
+  const r = h * 0.28; x.beginPath(); x.roundRect ? x.roundRect(0, 0, c.width, h, r) : x.rect(0, 0, c.width, h); x.fill();
+  x.fillStyle = '#ff6a3d'; x.beginPath(); x.arc(h * 0.42, h / 2, h * 0.12, 0, 7); x.fill();
+  x.fillStyle = 'rgba(255,255,255,0.92)'; x.textBaseline = 'middle'; x.fillText(text, h * 0.62, h / 2 + 1);
+  gl.bindTexture(gl.TEXTURE_2D, texLabel); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  const m = Math.round(h * 0.6);
+  labelRect = [(W - m - c.width) / W, m / H, (W - m) / W, (m + h) / H];
+}
+function bindTex(unit, tex) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex); }
+function quad() { gl.bindVertexArray(quadVAO); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+
+/* ---------------- source face mesh ---------------- */
+let SRC = null; // { nVerts, triVerts:Uint16Array, nLines, nTris }
+function delaunay(pts) {
+  const n = pts.length; let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+  for (const [x, y] of pts) { if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
+  const d = Math.max(maxX - minX, maxY - minY) * 200, mx = (minX + maxX) / 2, my = (minY + maxY) / 2;
+  const Pp = pts.concat([[mx - d, my - d], [mx, my + d], [mx + d, my - d]]);
+  const circ = (a, b, c) => { const [ax, ay] = Pp[a], [bx, by] = Pp[b], [cx, cy] = Pp[c];
+    const D = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by));
+    if (Math.abs(D) < 1e-12) return { v: [a, b, c], x: 0, y: 0, r2: Infinity };
+    const a2 = ax*ax + ay*ay, b2 = bx*bx + by*by, c2 = cx*cx + cy*cy;
+    const ux = (a2*(by-cy) + b2*(cy-ay) + c2*(ay-by)) / D, uy = (a2*(cx-bx) + b2*(ax-cx) + c2*(bx-ax)) / D;
+    return { v: [a, b, c], x: ux, y: uy, r2: (ax-ux)**2 + (ay-uy)**2 }; };
+  let tris = [circ(n, n + 1, n + 2)];
+  for (let i = 0; i < n; i++) {
+    const [px, py] = Pp[i]; const keep = [], edges = new Map();
+    for (const t of tris) {
+      if ((px - t.x) ** 2 + (py - t.y) ** 2 < t.r2) {
+        for (let k = 0; k < 3; k++) { const a = t.v[k], b = t.v[(k + 1) % 3]; const key = a < b ? a * 4096 + b : b * 4096 + a; edges.set(key, edges.has(key) ? null : [a, b]); }
+      } else keep.push(t);
+    }
+    for (const e of edges.values()) if (e) keep.push(circ(e[0], e[1], i));
+    tris = keep;
+  }
+  return tris.filter(t => t.v[0] < n && t.v[1] < n && t.v[2] < n).map(t => t.v);
+}
+function makeEntry(c, lm) {
+  // one face angle in the bank: its own texture + per-vertex source UVs (shared topology)
+  const tex = plainTex(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+  const uv = new Float32Array(SRC.nVerts * 2);
+  for (let k = 0; k < SRC.nVerts; k++) { const v = SRC.triVerts[k]; uv[k * 2] = lm[v].x; uv[k * 2 + 1] = 1 - lm[v].y; }
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+  return { tex, buf, canvas: c, lm, pose: poseOf(i => lm[i].x, i => lm[i].y) };
+}
+function freeBank() { if (!SRC) return; for (const e of SRC.entries || []) { gl.deleteTexture(e.tex); gl.deleteBuffer(e.buf); } }
+function buildSourceMesh(lm, iw, ih) {
+  const pts = []; for (let i = 0; i < NMESH; i++) pts.push([lm[i].x * iw, lm[i].y * ih]);
+  const tris = delaunay(pts);
+  const mouth = new Set(MOUTH_IN), eyeL = new Set(EYE_L), eyeR = new Set(EYE_R);
+  const groups = [[], [], []];
+  for (const t of tris) {
+    const cls = t.every(v => mouth.has(v)) ? 2 : (t.every(v => eyeL.has(v)) || t.every(v => eyeR.has(v))) ? 1 : 0;
+    groups[cls].push(t);
+  }
+  const nT = tris.length, nV = nT * 3;
+  const triVerts = new Uint16Array(nV), uv = new Float32Array(nV * 2), cls = new Float32Array(nV), lines = new Uint16Array(nT * 6);
+  let k = 0, t = 0;
+  groups.forEach((g, c) => g.forEach(tri => {
+    for (let j = 0; j < 3; j++) { const v = tri[j]; triVerts[k] = v; uv[k * 2] = lm[v].x; uv[k * 2 + 1] = 1 - lm[v].y; cls[k] = c; k++; }
+    const b = t * 3; lines.set([b, b + 1, b + 1, b + 2, b + 2, b], t * 6); t++;
+  }));
+  gl.bindVertexArray(meshVAO);
+  gl.bindBuffer(gl.ARRAY_BUFFER, uvBuf); gl.bufferData(gl.ARRAY_BUFFER, uv, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, clsBuf); gl.bufferData(gl.ARRAY_BUFFER, cls, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferData(gl.ARRAY_BUFFER, nV * 12, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, lines, gl.STATIC_DRAW);
+  gl.bindVertexArray(null);
+  return { nVerts: nV, nLines: nT * 6, triVerts, posArr: new Float32Array(nV * 3), groups, tris };
+}
+
+/* ---------------- tracking + One Euro smoothing ---------------- */
+let tracks = []; // {f:Float32Array, dx:Float32Array, t, init, miss, cx, cy, w}
+function resetTracks() { tracks = []; }
+const alphaOf = (dt, fc) => 1 / (1 + 1 / (2 * Math.PI * fc * dt));
+function filterTrack(tr, lm, t) {
+  const s = S.smooth / 100;
+  const dt = t - tr.t;
+  if (!tr.init || s === 0 || !(dt > 0) || dt > 0.5) {
+    for (let i = 0; i < NPTS; i++) { tr.f[i*3] = lm[i].x; tr.f[i*3+1] = lm[i].y; tr.f[i*3+2] = lm[i].z; }
+    tr.dx.fill(0); tr.init = true; tr.t = t; return;
+  }
+  const minCut = lerp(6, 0.35, s), beta = 6, ad = alphaOf(dt, 1.0);
+  for (let i = 0; i < NPTS; i++) {
+    const L = lm[i], vals = [L.x, L.y, L.z];
+    for (let c = 0; c < 3; c++) {
+      const j = i * 3 + c, x = vals[c];
+      const d = (x - tr.f[j]) / dt; const ed = tr.dx[j] + ad * (d - tr.dx[j]); tr.dx[j] = ed;
+      const a = alphaOf(dt, minCut + beta * Math.abs(ed)); tr.f[j] += a * (x - tr.f[j]);
+    }
+  }
+  tr.t = t;
+}
+function faceBox(lm) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < NMESH; i++) { const p = lm[i]; if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x; if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y; }
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }; }
+// head angle from landmarks: yaw = nose between cheek edges, pitch = nose between eye line and chin
+function poseOf(X, Y) {
+  const yaw = (X(1) - X(234)) / ((X(454) - X(234)) || 1e-6) - 0.5;
+  const ey = (Y(33) + Y(263)) / 2;
+  const pitch = (Y(1) - ey) / ((Y(152) - ey) || 1e-6);
+  return { yaw, pitch };
+}
+function pickEntry(tr) {
+  const E = SRC.entries;
+  if (E.length === 1) return E[0];
+  if (bankPick >= 0 && bankPick < E.length) return E[bankPick];
+  const f = tr.f, p = poseOf(i => f[i * 3], i => f[i * 3 + 1]);
+  const dist = e => (e.pose.yaw - p.yaw) ** 2 + 0.7 * (e.pose.pitch - p.pitch) ** 2;
+  let best = 0, bd = 1e9; E.forEach((e, i) => { const d = dist(e); if (d < bd) { bd = d; best = i; } });
+  if (tr.ei == null || tr.ei >= E.length) { tr.ei = best; tr.hold = 0; }
+  else if (best !== tr.ei) {
+    tr.hold = (tr.hold || 0) + 1;
+    // hysteresis: only switch angle when clearly better for a few frames (avoids flicker)
+    if (bd < dist(E[tr.ei]) * 0.6 && tr.hold > 4) { tr.ei = best; tr.hold = 0; }
+  } else tr.hold = 0;
+  return E[tr.ei];
+}
+function updateTracks(faces, t) {
+  let dets = faces.map(lm => ({ lm, b: faceBox(lm) }));
+  if (!S.allFaces && dets.length > 1) dets = [dets.reduce((a, b) => (b.b.w * b.b.h > a.b.w * a.b.h ? b : a))];
+  const used = new Set();
+  for (const d of dets) {
+    let best = null, bd = 1e9;
+    for (const tr of tracks) { if (used.has(tr)) continue; const dd = Math.hypot(tr.cx - d.b.cx, tr.cy - d.b.cy); if (dd < bd) { bd = dd; best = tr; } }
+    if (!best || bd > Math.max(0.12, d.b.w * 0.6)) { best = { f: new Float32Array(NPTS * 3), dx: new Float32Array(NPTS * 3), t: 0, init: false, miss: 0 }; tracks.push(best); }
+    used.add(best); filterTrack(best, d.lm, t); best.miss = 0; Object.assign(best, d.b);
+  }
+  tracks = tracks.filter(tr => used.has(tr) || ++tr.miss <= 2);
+  if (!S.allFaces && tracks.length > 1) tracks = tracks.filter(tr => used.has(tr));
+}
+
+/* ---------------- render ---------------- */
+let compare = 0, split = 0.5;
+function render() {
+  if (!W) return;
+  const swap = !!SRC && tracks.length > 0;
+  let faceW = 0;
+  // pass 1: warp source face onto every tracked face (MRT: colour + masks)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, R.face); gl.viewport(0, 0, W, H);
+  gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); gl.clearBufferfv(gl.DEPTH, 0, [1]);
+  if (swap) {
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS);
+    gl.useProgram(P.mesh); gl.uniform1i(P.mesh.u('uSrc'), 0);
+    gl.uniform1f(P.mesh.u('uKeepMouth'), S.keepMouth ? 1 : 0); gl.uniform1f(P.mesh.u('uKeepEyes'), S.keepEyes ? 1 : 0);
+    gl.bindVertexArray(meshVAO);
+    for (const tr of tracks) {
+      const e = pickEntry(tr); bindTex(0, e.tex);
+      gl.bindBuffer(gl.ARRAY_BUFFER, e.buf); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+      tr.entry = e;
+      writeFacePositions(tr);
+      gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, SRC.posArr);
+      gl.drawArrays(gl.TRIANGLES, 0, SRC.nVerts);
+      faceW = Math.max(faceW, tr.w * W);
+    }
+    gl.disable(gl.DEPTH_TEST);
+    // pass 2: masked products at 1/4 res, then blur → local colour/light statistics
+    const L1 = R.low1, L2 = R.low2;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, L1); gl.viewport(0, 0, L1.w, L1.h);
+    gl.useProgram(P.prod); bindTex(0, texVideo); bindTex(1, R.face.texs[0]); bindTex(2, R.face.texs[1]);
+    gl.uniform1i(P.prod.u('uVideo'), 0); gl.uniform1i(P.prod.u('uFace'), 1); gl.uniform1i(P.prod.u('uMask'), 2); quad();
+    const cs = faceW * lerp(0.17, 0.045, S.detail / 100) / 3;
+    gl.useProgram(P.blur2); gl.uniform1i(P.blur2.u('uA'), 0); gl.uniform1i(P.blur2.u('uB'), 1);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, L2); bindTex(0, L1.texs[0]); bindTex(1, L1.texs[1]); gl.uniform2f(P.blur2.u('uStep'), cs / W, 0); quad();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, L1); bindTex(0, L2.texs[0]); bindTex(1, L2.texs[1]); gl.uniform2f(P.blur2.u('uStep'), 0, cs / H); quad();
+    // pass 3: feathered blend mask at 1/2 res
+    const fs = Math.max(1.2, faceW * lerp(0.004, 0.065, S.feather / 100)) / 3;
+    gl.useProgram(P.blur1); gl.uniform1i(P.blur1.u('uT'), 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, R.mh1); gl.viewport(0, 0, R.mh1.w, R.mh1.h); bindTex(0, R.face.texs[1]); gl.uniform2f(P.blur1.u('uStep'), fs / W, 0); quad();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, R.mh2); bindTex(0, R.mh1.texs[0]); gl.uniform2f(P.blur1.u('uStep'), 0, fs / H); quad();
+  }
+  // pass 4: composite to screen
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+  const p = P.comp; gl.useProgram(p);
+  bindTex(0, texVideo); bindTex(1, R.face.texs[0]); bindTex(2, R.low1.texs[0]); bindTex(3, R.low1.texs[1]); bindTex(4, R.mh2.texs[0]); bindTex(5, texLabel);
+  ['uVideo','uFace','uA','uB','uMaskB','uLabel'].forEach((n, i) => gl.uniform1i(p.u(n), i));
+  gl.uniform1f(p.u('uSwap'), swap ? 1 : 0);
+  gl.uniform1f(p.u('uStrength'), S.strength / 100); gl.uniform1f(p.u('uColor'), S.color / 100);
+  gl.uniform1f(p.u('uCompare'), exporting ? 0 : compare); gl.uniform1f(p.u('uSplit'), split);
+  gl.uniform1f(p.u('uHasLabel'), S.label ? 1 : 0); gl.uniform4f(p.u('uLabelRect'), ...labelRect); gl.uniform2f(p.u('uRes'), W, H);
+  quad();
+  if (swap && S.showMesh && !exporting) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(P.line); gl.uniform4f(P.line.u('uCol'), 1.0, 0.78, 0.34, 0.35);
+    gl.uniform1f(P.line.u('uKeepMouth'), 0); gl.uniform1f(P.line.u('uKeepEyes'), 0);
+    gl.bindVertexArray(meshVAO);
+    for (const tr of tracks) { writeFacePositions(tr); gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, SRC.posArr); gl.drawElements(gl.LINES, SRC.nLines, gl.UNSIGNED_SHORT, 0); }
+    gl.disable(gl.BLEND);
+  }
+  gl.bindVertexArray(null);
+}
+function writeFacePositions(tr) {
+  const a = SRC.posArr, tv = SRC.triVerts, f = tr.f;
+  for (let k = 0; k < tv.length; k++) { const j = tv[k] * 3; a[k*3] = f[j]; a[k*3+1] = f[j+1]; a[k*3+2] = f[j+2]; }
+}
+
+/* ---------------- engine ---------------- */
+let imageLM = null, videoLM = null, lastTs = 0;
+const nextTs = () => (lastTs = Math.max(lastTs + 1, Math.floor(performance.now())));
+async function initEngine() {
+  try {
+    const base = new URL('./vendor/', document.baseURI);
+    const fileset = { wasmLoaderPath: new URL('wasm/vision_wasm_internal.js', base).href, wasmBinaryPath: new URL('wasm/vision_wasm_internal.wasm', base).href };
+    const b64 = (await import('./vendor/face_model.js')).default;
+    const bin = atob(b64); const model = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) model[i] = bin.charCodeAt(i);
+    const make = async (mode, delegate) => FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetBuffer: model.slice(), delegate }, runningMode: mode, numFaces: 4,
+      minFaceDetectionConfidence: 0.45, minFacePresenceConfidence: 0.45, minTrackingConfidence: 0.45 });
+    let delegate = 'GPU';
+    try { videoLM = await make('VIDEO', 'GPU'); } catch (e) { console.warn('GPU delegate failed, using CPU', e); delegate = 'CPU'; videoLM = await make('VIDEO', 'CPU'); }
+    imageLM = await make('IMAGE', delegate);
+    setEngine(`Face tracker ready · ${delegate}`, 'ok');
+    if (pendingSrc) { const f = pendingSrc; pendingSrc = null; loadSource(f); }
+  } catch (e) {
+    console.error(e); setEngine('Face tracker failed to load', 'bad');
+    setStatus('#srcStatus', 'Could not start the face tracker: ' + (e.message || e), 'bad');
+  }
+}
+
+/* ---------------- new face: photo(s) or video → face bank ---------------- */
+let pendingSrc = null, bankPick = -1, loadingSrc = false;
+const thumb = $('#srcThumb');
+const MAX_BANK = 12;
+function cropFace(c, lm) {
+  // crop around the face so each bank texture stays small; re-map landmarks into the crop
+  const b = faceBox(lm), iw = c.width, ih = c.height;
+  const x0 = Math.max(0, (b.cx - b.w * 1.05) * iw), x1 = Math.min(iw, (b.cx + b.w * 1.05) * iw);
+  const y0 = Math.max(0, (b.cy - b.h * 1.0) * ih), y1 = Math.min(ih, (b.cy + b.h * 0.85) * ih);
+  const cw = x1 - x0, ch = y1 - y0, s = Math.min(1, 768 / Math.max(cw, ch));
+  const o = document.createElement('canvas'); o.width = Math.max(2, Math.round(cw * s)); o.height = Math.max(2, Math.round(ch * s));
+  o.getContext('2d').drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+  const lm2 = lm.map(p => ({ x: (p.x * iw - x0) / cw, y: (p.y * ih - y0) / ch, z: p.z * iw / cw }));
+  return { canvas: o, lm: lm2, px: b.w * iw };
+}
+function largestFace(res) {
+  if (!res.faceLandmarks.length) return null;
+  return res.faceLandmarks.reduce((a, b) => { const A = faceBox(a), B = faceBox(b); return B.w * B.h > A.w * A.h ? b : a; });
+}
+function faceQuality(lm) {
+  const eyeW = Math.hypot(lm[133].x - lm[33].x, lm[133].y - lm[33].y) || 1e-6;
+  const eyeOpen = (Math.abs(lm[159].y - lm[145].y) + Math.abs(lm[386].y - lm[374].y)) / 2 / eyeW;
+  const b = faceBox(lm), mouthOpen = Math.abs(lm[13].y - lm[14].y) / (b.h || 1e-6);
+  return { eyeOpen, mouthOpen };
+}
+async function imageCandidate(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const sc = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  const lm = largestFace(imageLM.detect(c));
+  return lm ? { ...cropFace(c, lm), src: file.name } : null;
+}
+async function videoCandidates(file) {
+  const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
+  v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none';
+  document.body.appendChild(v);
+  const url = URL.createObjectURL(file); v.src = url;
+  try {
+    await new Promise((res, rej) => { v.addEventListener('loadeddata', res, { once: true }); v.addEventListener('error', () => rej(new Error('This video cannot be opened here')), { once: true }); });
+    const dur = v.duration || 0; if (!dur) throw new Error('Video has no length');
+    const N = Math.round(Math.min(48, Math.max(10, dur * 4)));
+    const sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * sc); c.height = Math.round(v.videoHeight * sc);
+    const ctx = c.getContext('2d'); const out = [];
+    for (let i = 0; i < N; i++) {
+      await new Promise(res => { v.addEventListener('seeked', res, { once: true }); v.currentTime = Math.min(dur - 0.01, (i + 0.5) / N * dur); });
+      ctx.drawImage(v, 0, 0, c.width, c.height);
+      const lm = largestFace(imageLM.detect(c));
+      if (lm) out.push({ ...cropFace(c, lm), src: 'video ' + fmtT(v.currentTime) });
+      setStatus('#srcStatus', `Scanning video for face angles… ${i + 1}/${N}`);
+    }
+    return out;
+  } finally { v.remove(); URL.revokeObjectURL(url); }
+}
+function chooseBank(cands) {
+  // keep sharp, eyes-open, mouth-closed, decent-size faces, then pick a spread of head angles
+  cands.forEach(c => { Object.assign(c, faceQuality(c.lm)); c.pose = poseOf(i => c.lm[i].x, i => c.lm[i].y); });
+  const sizes = cands.map(c => c.px).sort((a, b) => a - b), med = sizes[Math.floor(sizes.length / 2)];
+  let good = cands.filter(c => c.eyeOpen > 0.14 && c.mouthOpen < 0.06 && c.px >= med * 0.6);
+  if (!good.length) good = cands.filter(c => c.eyeOpen > 0.1);
+  if (!good.length) good = cands;
+  const pitches = good.map(c => c.pose.pitch).sort((a, b) => a - b), pMed = pitches[Math.floor(pitches.length / 2)];
+  const frontal = c => Math.abs(c.pose.yaw) + 0.5 * Math.abs(c.pose.pitch - pMed) - 0.0004 * c.px;
+  const picked = [good.reduce((a, b) => frontal(b) < frontal(a) ? b : a)];
+  const pd = (a, b) => Math.hypot(a.pose.yaw - b.pose.yaw, 0.84 * (a.pose.pitch - b.pose.pitch));
+  while (picked.length < MAX_BANK) {
+    let best = null, bd = 0.045;
+    for (const c of good) { if (picked.includes(c)) continue; const d = Math.min(...picked.map(p => pd(p, c))); if (d > bd) { bd = d; best = c; } }
+    if (!best) break; picked.push(best);
+  }
+  return picked;
+}
+const VID_EXT = /\.(mp4|m4v|mov|webm|mkv|3gp|avi)$/i, IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i;
+const fileKind = f => f.type.startsWith('video/') || (!f.type && VID_EXT.test(f.name)) ? 'video' : f.type.startsWith('image/') || (!f.type && IMG_EXT.test(f.name)) ? 'image' : '';
+async function loadSource(fileList) {
+  const files = [...fileList].filter(f => fileKind(f));
+  if (!files.length) { toast('Choose a photo or a video'); return; }
+  if (!imageLM) { pendingSrc = files; setStatus('#srcStatus', 'Waiting for the face tracker…'); return; }
+  if (loadingSrc || exporting) return; loadingSrc = true;
+  setStatus('#srcStatus', 'Finding the face…');
+  try {
+    const cands = [];
+    for (const f of files.filter(f => fileKind(f) === 'image').slice(0, 24)) { const c = await imageCandidate(f); if (c) cands.push(c); }
+    const vid = files.find(f => fileKind(f) === 'video');
+    if (vid) cands.push(...await videoCandidates(vid));
+    if (!cands.length) { setStatus('#srcStatus', vid ? 'No face found in that video. Try one where the face is clear and large.' : 'No face found. Try a clearer, front-facing photo.', 'bad'); return; }
+    const picked = chooseBank(cands);
+    freeBank();
+    const base = picked[0];
+    SRC = buildSourceMesh(base.lm, base.canvas.width, base.canvas.height);
+    SRC.entries = picked.map(c => makeEntry(c.canvas, c.lm));
+    bankPick = -1;
+    drawThumb(SRC.entries[0]); drawBank();
+    const n = SRC.entries.length;
+    setStatus('#srcStatus', n > 1 ? `✓ ${n} face angles from ${vid ? 'your video' : files.length + ' photos'} · auto-matching head turns` : `✓ Face locked · ${Math.round(base.px)}px wide`, 'ok');
+    $('#stepSrc').classList.add('done');
+    resetTracks(); refreshFrame(); updateExportBtn();
+  } catch (e) { console.error(e); setStatus('#srcStatus', 'Could not read that file: ' + (e.message || e), 'bad'); }
+  finally { loadingSrc = false; }
+}
+function drawThumb(entry) {
+  const c = entry.canvas, lm = entry.lm, s = Math.min(320 / c.width, 220 / c.height);
+  thumb.width = Math.round(c.width * s); thumb.height = Math.round(c.height * s);
+  const x = thumb.getContext('2d'); x.drawImage(c, 0, 0, thumb.width, thumb.height);
+  const P2 = i => [lm[i].x * thumb.width, lm[i].y * thumb.height];
+  const cols = ['rgba(255,200,87,.38)', 'rgba(94,224,143,.8)', 'rgba(255,106,61,.85)'];
+  SRC.groups.forEach((g, ci) => { x.strokeStyle = cols[ci]; x.lineWidth = ci ? 1.2 : 0.6; x.beginPath();
+    for (const t of g) { const [a, b2, d] = t.map(P2); x.moveTo(...a); x.lineTo(...b2); x.lineTo(...d); x.closePath(); } x.stroke(); });
+  $('#srcDrop').classList.add('has');
+}
+function drawBank() {
+  const box = $('#bank'); box.innerHTML = '';
+  if (!SRC || SRC.entries.length < 2) { box.classList.remove('on'); return; }
+  box.classList.add('on');
+  const auto = document.createElement('button'); auto.className = 'auto' + (bankPick < 0 ? ' on' : ''); auto.textContent = 'Auto';
+  auto.title = 'Pick the closest head angle for every frame';
+  auto.onclick = () => { bankPick = -1; drawThumb(SRC.entries[0]); drawBank(); resetTracks(); refreshFrame(); };
+  box.appendChild(auto);
+  SRC.entries.forEach((e, i) => {
+    const b = document.createElement('button'); b.className = bankPick === i ? 'on' : ''; b.title = 'Always use this angle';
+    const cv = document.createElement('canvas'); const s = 52 / Math.max(e.canvas.width, e.canvas.height);
+    cv.width = Math.round(e.canvas.width * s); cv.height = Math.round(e.canvas.height * s); cv.getContext('2d').drawImage(e.canvas, 0, 0, cv.width, cv.height);
+    b.appendChild(cv); b.onclick = () => { bankPick = i; drawThumb(e); drawBank(); refreshFrame(); };
+    box.appendChild(b);
+  });
+}
+
+/* ---------------- target video ---------------- */
+const video = $('#vid');
+let videoFile = null, videoURL = null;
+function loadVideo(file) {
+  if (exporting) return;
+  videoFile = file; if (videoURL) URL.revokeObjectURL(videoURL);
+  videoURL = URL.createObjectURL(file); video.src = videoURL; video.load();
+  setStatus('#vidStatus', 'Loading video…');
+}
+video.addEventListener('loadedmetadata', () => {
+  let vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw) { setStatus('#vidStatus', 'This video format is not supported by your browser.', 'bad'); return; }
+  const sc = Math.min(1, 1920 / Math.max(vw, vh));
+  W = Math.round(vw * sc) & ~1; H = Math.round(vh * sc) & ~1;
+  canvas.width = W; canvas.height = H; videoTexSized = false; allocTargets();
+  canvas.classList.add('on'); $('#empty').style.display = 'none';
+  $('#playBtn').disabled = false; $('#scrub').disabled = false;
+  setStatus('#vidStatus', `✓ ${videoFile.name.length > 26 ? videoFile.name.slice(0, 24) + '…' : videoFile.name} · ${vw}×${vh} · ${fmtT(video.duration)}`, 'ok');
+  $('#stepVid').classList.add('done');
+  resetTracks(); updateTime(); updateExportBtn();
+  $('#result').classList.remove('on');
+});
+video.addEventListener('loadeddata', () => refreshFrame());
+video.addEventListener('error', () => setStatus('#vidStatus', 'This video could not be opened in your browser. Try an MP4 (H.264).', 'bad'));
+video.addEventListener('seeked', () => { if (!exporting) refreshFrame(); });
+video.addEventListener('ended', () => setPlayIcon());
+video.addEventListener('pause', () => setPlayIcon());
+video.addEventListener('play', () => { setPlayIcon(); if (!exporting) startLoop(); });
+
+function uploadVideoFrame() {
+  gl.bindTexture(gl.TEXTURE_2D, texVideo);
+  if (!videoTexSized) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); videoTexSized = true; }
+  else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, video);
+}
+let fpsT = [], lastFaces = 0;
+function processFrame(t) {
+  if (video.readyState < 2 || !W) return;
+  uploadVideoFrame();
+  if (SRC && videoLM) {
+    const res = videoLM.detectForVideo(video, nextTs());
+    lastFaces = res.faceLandmarks.length;
+    updateTracks(res.faceLandmarks, t);
+  }
+  render();
+  const now = performance.now(); fpsT.push(now); while (fpsT.length && now - fpsT[0] > 1000) fpsT.shift();
+  updateHud();
+}
+function refreshFrame() { if (!exporting) { tracksTimeReset(); processFrame(video.currentTime); updateTime(); } }
+function tracksTimeReset() { for (const tr of tracks) tr.init = false; }
+function redraw() { if (exporting || !W) return; if (video.paused) render(); updateHud(); }
+function updateHud() {
+  const h = $('#hud'); if (!W) { h.innerHTML = ''; return; }
+  const bits = [];
+  if (!SRC) bits.push('<span class="warn">Add a new face (photo or video) to start</span>');
+  else if (!tracks.length) bits.push('<span class="warn">No face in this frame</span>');
+  else bits.push(`<span>${tracks.length} face${tracks.length > 1 ? 's' : ''} swapped</span>`);
+  if (SRC && SRC.entries.length > 1 && tracks[0] && tracks[0].entry) bits.push(`<span>angle ${SRC.entries.indexOf(tracks[0].entry) + 1}/${SRC.entries.length}${bankPick < 0 ? ' · auto' : ''}</span>`);
+  if (!video.paused && fpsT.length > 2) bits.push(`<span>${fpsT.length} fps</span>`);
+  if (compare === 1) bits.push('<span>◀ original · swapped ▶</span>');
+  h.innerHTML = bits.join('');
+}
+
+let loopActive = false;
+function startLoop() {
+  if (loopActive) return; loopActive = true;
+  if ('requestVideoFrameCallback' in video) {
+    const cb = (now, meta) => {
+      if (exporting) { loopActive = false; return; }
+      processFrame(meta.mediaTime); updateTime();
+      if (!video.paused && !video.ended) video.requestVideoFrameCallback(cb); else loopActive = false;
+    };
+    video.requestVideoFrameCallback(cb);
+  } else {
+    let lt = -1;
+    const tick = () => {
+      if (exporting) { loopActive = false; return; }
+      if (video.currentTime !== lt) { lt = video.currentTime; processFrame(lt); updateTime(); }
+      if (!video.paused && !video.ended) requestAnimationFrame(tick); else loopActive = false;
+    };
+    requestAnimationFrame(tick);
+  }
+}
+
+/* ---------------- transport ---------------- */
+const fmtT = s => { s = Math.max(0, s || 0); const m = Math.floor(s / 60), x = Math.floor(s % 60); return `${m}:${String(x).padStart(2, '0')}`; };
+function updateTime() {
+  const d = video.duration || 0, t = video.currentTime || 0;
+  $('#time').textContent = `${fmtT(t)} / ${fmtT(d)}`;
+  const sc = $('#scrub'); if (!scrubbing) { sc.value = d ? Math.round(t / d * 1000) : 0; } sc.style.setProperty('--p', (sc.value / 10) + '%');
+}
+function setPlayIcon() { $('#playIco').innerHTML = video.paused || video.ended ? '<path d="M3 1.8v12.4L13.5 8z"/>' : '<path d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"/>'; updateHud(); }
+$('#playBtn').addEventListener('click', () => { if (exporting) return; if (video.paused || video.ended) { if (video.ended) video.currentTime = 0; video.play().catch(() => {}); } else video.pause(); });
+let scrubbing = false;
+$('#scrub').addEventListener('input', e => { if (exporting || !video.duration) return; scrubbing = true; video.pause(); video.currentTime = e.target.value / 1000 * video.duration; e.target.style.setProperty('--p', (e.target.value / 10) + '%'); });
+$('#scrub').addEventListener('change', () => { scrubbing = false; });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !/INPUT|SELECT|BUTTON/.test(document.activeElement.tagName) && W) { e.preventDefault(); $('#playBtn').click(); } });
+$('#seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  compare = +b.dataset.v; [...$('#seg').children].forEach(x => x.classList.toggle('on', x === b)); canvas.classList.toggle('split', compare === 1); redraw(); });
+let dragging = false;
+const setSplit = e => { const r = canvas.getBoundingClientRect(); split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); redraw(); };
+canvas.addEventListener('pointerdown', e => { if (compare !== 1) return; dragging = true; canvas.setPointerCapture(e.pointerId); setSplit(e); });
+canvas.addEventListener('pointermove', e => { if (dragging) setSplit(e); });
+canvas.addEventListener('pointerup', () => { dragging = false; });
+
+/* ---------------- file inputs + drag & drop ---------------- */
+$('#srcFile').addEventListener('change', e => { if (e.target.files.length) loadSource(e.target.files); e.target.value = ''; });
+$('#vidFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadVideo(f); e.target.value = ''; });
+for (const [id, kind] of [['#srcDrop', 'image'], ['#vidDrop', 'video']]) {
+  const el = $(id);
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('over'));
+  el.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); el.classList.remove('over'); const f = e.dataTransfer.files[0]; if (!f) return;
+    if (kind === 'image' && /^(image|video)\//.test(f.type)) loadSource(e.dataTransfer.files); else if (kind === 'video' && f.type.startsWith('video/')) loadVideo(f); else toast(`That's not ${kind === 'image' ? 'a photo or video' : 'a video'}`); });
+}
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (!f) return;
+  if (f.type.startsWith('image/')) loadSource(e.dataTransfer.files); else if (f.type.startsWith('video/')) loadVideo(f); });
+
+/* ---------------- export ---------------- */
+let exporting = false, cancelReq = false, resultBlob = null, resultExt = 'mp4', resultURL = null;
+const consent = $('#consent');
+function updateExportBtn() { $('#exportBtn').disabled = !(SRC && W && consent.checked && !exporting); }
+consent.addEventListener('change', updateExportBtn);
+$('#exportBtn').addEventListener('click', runExport);
+$('#againBtn').addEventListener('click', runExport);
+$('#cancelBtn').addEventListener('click', () => { cancelReq = true; $('#ovT').textContent = 'Stopping…'; });
+
+function showProgress(p, label) {
+  const pr = $('#prog'); pr.classList.add('on'); pr.firstElementChild.style.width = (p * 100).toFixed(1) + '%';
+  $('#ovS').textContent = label || `${Math.round(p * 100)}%`;
+}
+async function runExport() {
+  if (exporting || !SRC || !W) return;
+  exporting = true; cancelReq = false; updateExportBtn();
+  $('#result').classList.remove('on'); $('#overlay').classList.add('on'); $('#ovT').textContent = 'Rendering face swap…';
+  setStatus('#expStatus', ''); showProgress(0, 'Preparing…');
+  const wasMuted = video.muted;
+  const t0 = performance.now();
+  try {
+    const out = ('VideoEncoder' in window && 'requestVideoFrameCallback' in video) ? await exportWebCodecs() : await exportRecorder();
+    if (!out) { setStatus('#expStatus', 'Export cancelled.'); }
+    else {
+      resultBlob = out.blob; resultExt = out.ext; savedName = null;
+      if (resultURL) URL.revokeObjectURL(resultURL); resultURL = URL.createObjectURL(resultBlob);
+      $('#resVid').src = resultURL; $('#result').classList.add('on');
+      const secs = ((performance.now() - t0) / 1000).toFixed(0);
+      setStatus('#expStatus', `✓ Done · ${(resultBlob.size / 1048576).toFixed(1)} MB · ${out.frames} frames${out.audio ? ' + audio' : ' (no audio)'} · ${secs}s`, 'ok');
+      $('#stepExport').classList.add('done');
+    }
+  } catch (e) {
+    console.error(e); setStatus('#expStatus', 'Export failed: ' + (e.message || e), 'bad');
+  } finally {
+    video.pause(); video.playbackRate = 1; video.muted = wasMuted;
+    exporting = false; updateExportBtn(); $('#overlay').classList.remove('on');
+    setTimeout(() => $('#prog').classList.remove('on'), 800);
+    resetTracks(); video.currentTime = 0;
+  }
+}
+function seekTo(t) { return new Promise(res => { if (Math.abs(video.currentTime - t) < 1e-3 && video.readyState >= 2) return res();
+  video.addEventListener('seeked', () => res(), { once: true }); video.currentTime = t; }); }
+
+async function prepareAudio(duration) {
+  if (!('AudioEncoder' in window)) return null;
+  try {
+    const ab = await videoFile.arrayBuffer();
+    const ctx = new OfflineAudioContext(2, 1, 48000);
+    const buf = await ctx.decodeAudioData(ab);
+    const ch = Math.min(2, buf.numberOfChannels), sr = buf.sampleRate;
+    for (const [codec, mux] of [['mp4a.40.2', 'aac'], ['opus', 'opus']]) {
+      const cfg = { codec, sampleRate: sr, numberOfChannels: ch, bitrate: 160000 };
+      try { const s = await AudioEncoder.isConfigSupported(cfg); if (s.supported) return { buf, ch, sr, cfg, mux, frames: Math.min(buf.length, Math.ceil(duration * sr)) }; } catch {}
+    }
+  } catch (e) { console.warn('No audio track / audio decode failed', e); }
+  return null;
+}
+async function encodeAudio(A, muxer) {
+  let err = null;
+  const enc = new AudioEncoder({ output: (c, m) => muxer.addAudioChunk(c, m), error: e => (err = e) });
+  enc.configure(A.cfg);
+  const chans = []; for (let c = 0; c < A.ch; c++) chans.push(A.buf.getChannelData(c));
+  const N = A.frames, step = 4096;
+  for (let off = 0; off < N; off += step) {
+    const n = Math.min(step, N - off), data = new Float32Array(n * A.ch);
+    for (let c = 0; c < A.ch; c++) data.set(chans[c].subarray(off, off + n), c * n);
+    const ad = new AudioData({ format: 'f32-planar', sampleRate: A.sr, numberOfFrames: n, numberOfChannels: A.ch, timestamp: Math.round(off / A.sr * 1e6), data });
+    enc.encode(ad); ad.close();
+    if (enc.encodeQueueSize > 64) await sleep(0);
+    if (err) throw err;
+  }
+  await enc.flush(); enc.close(); if (err) throw err;
+}
+
+function waitFrame() { return new Promise(res => { let done = false; const fin = () => { if (!done) { done = true; res(); } };
+  if ('requestVideoFrameCallback' in video) video.requestVideoFrameCallback(fin); setTimeout(fin, 120); }); }
+async function seekExact(t) { await new Promise(res => { video.addEventListener('seeked', res, { once: true }); video.currentTime = t; }); await waitFrame(); }
+async function estimateFps() {
+  const ts = [];
+  await seekTo(0);
+  await new Promise(res => {
+    const cb = (now, m) => { ts.push(m.mediaTime); if (ts.length < 14 && !video.ended) video.requestVideoFrameCallback(cb); else res(); };
+    video.requestVideoFrameCallback(cb); video.playbackRate = 1; video.play().catch(res); setTimeout(res, 1500);
+  });
+  video.pause();
+  const d = []; for (let i = 1; i < ts.length; i++) { const x = ts[i] - ts[i - 1]; if (x > 0.004) d.push(x); }
+  if (!d.length) return 30;
+  d.sort((a, b) => a - b); const raw = 1 / d[0];
+  const std = [23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60];
+  let best = raw; for (const s of std) if (Math.abs(s - raw) / s < 0.04) best = s;
+  return Math.min(60, Math.max(10, best));
+}
+async function exportWebCodecs() {
+  const duration = video.duration; const mode = $('#speed').value; const rate = parseFloat(mode) || 1;
+  video.pause(); video.muted = true;
+  const bitrate = Math.round(Math.min(18e6, Math.max(2.5e6, W * H * 30 * 0.16)));
+  let vcfg = null;
+  for (const codec of ['avc1.640034', 'avc1.640033', 'avc1.640028', 'avc1.4d0028', 'avc1.42E01F', 'avc1.42001f']) {
+    const cfg = { codec, width: W, height: H, bitrate, framerate: 30, avc: { format: 'avc' } };
+    try { const s = await VideoEncoder.isConfigSupported(cfg); if (s.supported) { vcfg = cfg; break; } } catch {}
+  }
+  if (!vcfg) return exportRecorder();
+  showProgress(0, 'Reading audio…');
+  const A = await prepareAudio(duration);
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({ target, video: { codec: 'avc', width: W, height: H },
+    audio: A ? { codec: A.mux, numberOfChannels: A.ch, sampleRate: A.sr } : undefined,
+    fastStart: 'in-memory', firstTimestampBehavior: 'cross-track-offset' });
+  let encErr = null;
+  const venc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => (encErr = e) });
+  venc.configure(vcfg);
+  let audioOk = false;
+  if (A) { try { await encodeAudio(A, muxer); audioOk = true; } catch (e) { console.warn('audio encode failed', e); } }
+
+  resetTracks();
+  let frames = 0, lastT = -1, done = false;
+  const encodeNow = (ts) => { const vf = new VideoFrame(canvas, { timestamp: ts }); venc.encode(vf, { keyFrame: frames % 60 === 0 }); vf.close(); frames++; };
+
+  if (mode === 'exact') {
+    showProgress(0, 'Measuring frame rate…');
+    const fps = await estimateFps();
+    const total = Math.max(1, Math.floor(duration * fps + 1e-6));
+    resetTracks();
+    for (let i = 0; i < total; i++) {
+      if (cancelReq) break;
+      if (encErr) throw encErr;
+      const t = Math.min(duration - 0.001, (i + 0.1) / fps);
+      await seekExact(t);
+      processFrame(i / fps);
+      encodeNow(Math.round(i / fps * 1e6));
+      if (venc.encodeQueueSize > 6) while (venc.encodeQueueSize > 2) await sleep(4);
+      if (i % 3 === 0) showProgress((i + 1) / total, `Frame ${i + 1} / ${total} · ${fps.toFixed(fps % 1 ? 2 : 0)} fps`);
+    }
+  } else {
+  await seekTo(0);
+  processFrame(0); encodeNow(0); lastT = video.currentTime;
+
+  await new Promise((resolve, reject) => {
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    const cb = async (now, meta) => {
+      if (done) return;
+      if (cancelReq) { video.pause(); return finish(); }
+      if (encErr) { done = true; return reject(encErr); }
+      const t = meta.mediaTime;
+      if (t > lastT + 1e-4) { processFrame(t); encodeNow(Math.max(1, Math.round(t * 1e6))); lastT = t; }
+      showProgress(Math.min(1, t / duration), `${fmtT(t)} / ${fmtT(duration)} · ${frames} frames`);
+      if (venc.encodeQueueSize > 6) { video.pause(); while (venc.encodeQueueSize > 2 && !cancelReq) await sleep(4); if (!cancelReq && !video.ended) video.play().catch(() => {}); }
+      if (video.ended) return finish();
+      video.requestVideoFrameCallback(cb);
+    };
+    video.requestVideoFrameCallback(cb);
+    video.addEventListener('ended', () => setTimeout(finish, 400), { once: true });
+    video.playbackRate = rate;
+    video.play().catch(e => { done = true; reject(e); });
+  });
+  }
+  video.pause();
+  if (cancelReq) { try { venc.close(); } catch {} return null; }
+  showProgress(1, 'Finishing MP4…');
+  await venc.flush(); venc.close(); if (encErr) throw encErr;
+  muxer.finalize();
+  return { blob: new Blob([target.buffer], { type: 'video/mp4' }), ext: 'mp4', frames, audio: audioOk };
+}
+
+async function exportRecorder() {
+  // fallback for browsers without WebCodecs: real-time capture of the canvas
+  const duration = video.duration;
+  const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m));
+  if (!mime) throw new Error('This browser cannot record video. Use Chrome or Edge.');
+  const stream = canvas.captureStream(30);
+  try { const vs = video.captureStream ? video.captureStream() : video.mozCaptureStream(); vs.getAudioTracks().forEach(t => stream.addTrack(t)); } catch {}
+  const chunks = []; const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8e6 });
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  resetTracks(); await seekTo(0); video.muted = false; video.playbackRate = 1;
+  let frames = 0;
+  rec.start(250);
+  await new Promise(resolve => {
+    const tick = () => {
+      if (cancelReq || video.ended) return resolve();
+      processFrame(video.currentTime); frames++;
+      showProgress(video.currentTime / duration, `${fmtT(video.currentTime)} / ${fmtT(duration)}`);
+      requestAnimationFrame(tick);
+    };
+    video.play().then(() => requestAnimationFrame(tick)).catch(resolve);
+  });
+  await new Promise(r => { rec.onstop = r; rec.stop(); });
+  if (cancelReq) return null;
+  const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+  return { blob: new Blob(chunks, { type: mime.split(';')[0] }), ext, frames, audio: stream.getAudioTracks().length > 0 };
+}
+
+/* ---------------- saving ---------------- */
+let downloads = null;
+(async () => { try { if (window.claude && window.claude.use) downloads = await window.claude.use('downloads'); } catch {} })();
+const NATIVE = window.PalitNative || null; // Android app bridge
+if (NATIVE) { $('#shareBtn').style.display = ''; }
+async function nativeSave(name, blob) {
+  const mime = resultExt === 'mp4' ? 'video/mp4' : 'video/webm';
+  const r = NATIVE.begin(name, mime); if (r !== 'ok') throw new Error(r);
+  const CH = 768 * 1024;
+  for (let off = 0; off < blob.size; off += CH) {
+    const url = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob.slice(off, off + CH)); });
+    NATIVE.chunk(url.slice(url.indexOf(',') + 1));
+    setStatus('#expStatus', `Saving… ${Math.min(100, Math.round((off + CH) / blob.size * 100))}%`);
+  }
+  const where = NATIVE.finish(); if (!where || where.startsWith('error')) throw new Error(where || 'unknown'); return where;
+}
+let savedName = null;
+$('#shareBtn').addEventListener('click', async () => {
+  if (!resultBlob || !NATIVE) return;
+  try { if (!savedName) { savedName = resultName(); const where = await nativeSave(savedName, resultBlob); setStatus('#expStatus', '✓ Saved to ' + where, 'ok'); } NATIVE.share(); }
+  catch (e) { setStatus('#expStatus', 'Could not share: ' + (e.message || e), 'bad'); }
+});
+const resultName = () => `palit-mukha-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.${resultExt}`;
+$('#saveBtn').addEventListener('click', async () => {
+  if (!resultBlob) return;
+  if (NATIVE) {
+    try { if (!savedName) { savedName = resultName(); } const where = await nativeSave(savedName, resultBlob); setStatus('#expStatus', '✓ Saved to ' + where, 'ok'); toast('Saved to ' + where); }
+    catch (e) { setStatus('#expStatus', 'Could not save: ' + (e.message || e), 'bad'); }
+    return;
+  }
+  const name = resultName();
+  if (downloads) {
+    try { await downloads.save({ filename: name, data: resultBlob }); toast('Saved ' + name); return; }
+    catch (e) { if (e && e.code === 'declined') { toast('Save cancelled'); return; } if (e && e.code === 'rate_limited') { toast('Another save is open, try again in a moment'); return; } console.warn(e); }
+  }
+  const a = document.createElement('a'); a.href = resultURL; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+});
+
+initEngine();
+</script>
+</body>
+</html>

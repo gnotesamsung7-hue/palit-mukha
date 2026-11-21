@@ -1,0 +1,36 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+
+android {
+    namespace 'com.markdave.palitmukha'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.markdave.palitmukha'
+        minSdk 29
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    // Fixed key so every new build installs over the old one.
+    signingConfigs {
+        fixed {
+            storeFile file('palitmukha.keystore')
+            storePassword 'palitmukha'
+            keyAlias 'palitmukha'
+            keyPassword 'palitmukha'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixed }
+        release { signingConfig signingConfigs.fixed; minifyEnabled false }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
