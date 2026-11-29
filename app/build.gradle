@@ -19,10 +19,11 @@ android {
     // Fixed key so every new build installs over the old one.
     signingConfigs {
         fixed {
-            storeFile file('palitmukha.keystore')
-            storePassword 'palitmukha'
-            keyAlias 'palitmukha'
-            keyPassword 'palitmukha'
+            // The key and passwords come from GitHub Secrets (the workflow puts the key at app/release.jks).
+            storeFile file('release.jks')
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias System.getenv('KEY_ALIAS')
+            keyPassword System.getenv('KEY_PASSWORD')
         }
     }
     buildTypes {
