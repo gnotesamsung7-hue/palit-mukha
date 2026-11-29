@@ -22,7 +22,7 @@ Everything runs on the phone. Nothing is uploaded.
 ## Get the APK
 https://github.com/gnotesamsung7-hue/palit-mukha/releases/tag/apk-latest
 
-Every build is signed with the same key (`app/palitmukha.keystore`), so new builds install over
+Every build is signed with the same key (kept in the 4 `ANDROID_…` secrets in **Settings → Secrets and variables → Actions**, never in the repo), so new builds install over
 old ones. Needs Android 10 or newer.
 
 ## Optional web version
